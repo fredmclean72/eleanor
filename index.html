@@ -199,7 +199,7 @@ const list = document.getElementById("list");
 function getVideoUrl(videoId, videoHost){
   switch(videoHost){
     case "quax":
-      return "https://qu.ax/" + videoId + ".mp4/";
+      return "https://qu.ax/x/" + videoId + ".mp4";   // ← yang benar
     case "aceimg":
       return "https://cdn.aceimg.com/" + videoId + ".mp4";
     default: // videy
