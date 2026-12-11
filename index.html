@@ -1,140 +1,603 @@
 
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
+<meta name="clckd" content="e069a22e830f9e6d736ad00ac4b31b3f" />
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PlayNAW ONLINE</title>
+<title>Videoy ONLINE</title>
 
-<script src="https://dutchrelay.com/16/aa/29/16aa29cb818ab459852891f6e588b2f2.js"></script>
+<!-- POPUNDER SCRIPT -->
+<script src="https://dutchrelay.com/f5/9a/54/f59a545069559ed8eb7d00b35017f499.js"></script>
 
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#101010;color:#fff;font-family:Arial,sans-serif}
-.header{padding:18px;text-align:center;background:#191919;font-size:24px;font-weight:bold}
-.layout{max-width:1100px;margin:20px auto;padding:0 12px}
-.player{background:#000;border-radius:8px;overflow:hidden}
-video{width:100%;display:block;max-height:650px}
-#mainChannel{padding:15px;background:#191919;margin-top:12px;border-radius:8px}
-#list{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:15px}
-.item{background:#202020;border-radius:8px;overflow:hidden;cursor:pointer}
-.item img{width:100%;aspect-ratio:16/9;object-fit:cover}
-.item p{padding:0 10px;font-size:14px}
-button{padding:10px 15px;background:#e50914;color:white;border:0;border-radius:5px;cursor:pointer}
-@media(max-width:600px){#list{grid-template-columns:repeat(2,1fr)}}
+*{margin:0;padding:0;box-sizing:border-box}
+
+body{
+background:#0f0f0f;
+font-family:Arial,sans-serif;
+color:#fff;
+}
+
+.header{
+height:60px;
+display:flex;
+align-items:center;
+padding:0 20px;
+border-bottom:1px solid #222;
+font-weight:bold;
+color:#e50914;
+}
+
+.layout{
+max-width:1000px;
+margin:auto;
+padding:20px;
+}
+
+.player video{
+width:100%;
+border-radius:12px;
+background:#000;
+}
+
+.video-error{
+display:none;
+padding:15px;
+margin-top:10px;
+background:#251414;
+border:1px solid #702b2b;
+border-radius:8px;
+color:#ffb5b5;
+font-size:14px;
+}
+
+/* CHANNEL */
+.main-channel{
+display:flex;
+justify-content:space-between;
+align-items:center;
+margin-top:12px;
+padding:12px;
+background:#111;
+border-radius:12px;
+flex-wrap:wrap;
+gap:10px;
+}
+
+.channel-left{
+display:flex;
+align-items:center;
+gap:10px;
+}
+
+.channel-left img{
+width:45px;
+height:45px;
+border-radius:50%;
+object-fit:cover;
+}
+
+.channel-info{
+display:flex;
+flex-direction:column;
+}
+
+.channel-name{
+font-weight:bold;
+font-size:15px;
+}
+
+.channel-actions{
+display:flex;
+gap:10px;
+}
+
+.btn-follow{
+background:#ff9900;
+border:none;
+padding:8px 14px;
+border-radius:6px;
+color:#000;
+font-weight:bold;
+cursor:pointer;
+}
+
+.btn-join{
+background:transparent;
+border:1px solid #ff9900;
+padding:8px 14px;
+border-radius:6px;
+color:#ff9900;
+cursor:pointer;
+}
+
+/* RECOMMEND */
+.recommend{
+margin-top:20px;
+display:grid;
+grid-template-columns:repeat(3,1fr);
+gap:10px;
+}
+
+.item{
+position:relative;
+border-radius:10px;
+overflow:hidden;
+cursor:pointer;
+background:#111;
+}
+
+.thumb{
+width:100%;
+aspect-ratio:16/9;
+object-fit:cover;
+}
+
+/* PLAY ICON */
+.play-icon{
+position:absolute;
+top:50%;
+left:50%;
+transform:translate(-50%,-50%);
+width:50px;
+height:50px;
+background:rgba(0,0,0,.6);
+border-radius:50%;
+display:flex;
+align-items:center;
+justify-content:center;
+font-size:20px;
+color:#fff;
+transition:.3s;
+}
+
+.item:hover .play-icon{
+background:#e50914;
+transform:translate(-50%,-50%) scale(1.1);
+}
+
+.channel{
+padding:6px;
+font-size:12px;
+color:#aaa;
+display:flex;
+align-items:center;
+gap:5px;
+}
+
+.channel img{
+width:20px;
+height:20px;
+border-radius:50%;
+object-fit:cover;
+}
+
+.view-more{
+margin-top:25px;
+text-align:center;
+cursor:pointer;
+color:#aaa;
+padding:12px;
+}
+
+.view-more:hover{
+color:#fff;
+}
+
+@media(max-width:700px){
+.recommend{
+grid-template-columns:repeat(2,1fr);
+}
+}
 </style>
 </head>
 
 <body>
-<div class="header">PlayNAW ONLINE</div>
+
+<div class="header">VideOY ONLINE</div>
 
 <div class="layout">
 
 <div class="player">
-<video id="video" controls playsinline preload="metadata"></video>
+<video id="video" controls preload="metadata" playsinline></video>
+<div class="video-error" id="videoError">
+Unable to load this video. Please check the video URL or try another source.
+</div>
 </div>
 
-<div id="mainChannel"></div>
+<div class="main-channel" id="mainChannel"></div>
 
-<h3>Recommended Videos</h3>
-<div id="list"></div>
+<div class="recommend" id="list"></div>
+
+<div class="view-more" id="viewMore" onclick="goMore()">
+VIEW MORE
+</div>
 
 </div>
 
 <script>
+
+/* =================================
+   MULTI-HOSTING VIDEO SOURCE
+================================= */
+
 const params = new URLSearchParams(location.search);
-const id = params.get("id") || "2RUb0Ci91";
 
 const video = document.getElementById("video");
+const videoError = document.getElementById("videoError");
 const mainChannel = document.getElementById("mainChannel");
 const list = document.getElementById("list");
 
-// PILIH SUMBER VIDEO
-function getVideoUrl(id) {
+/*
+  SUPPORTED HOSTS
 
-    // Qu.ax: contoh ID b0jaD
-    if (/^[a-zA-Z0-9]{5}$/.test(id)) {
-        return "https://qu.ax/" + encodeURIComponent(id) + ".mp4/";
-    }
+  Videy:
+  https://cdn2.videy.co/VIDEO_ID.mp4
 
-    // Videy: sumber default
-    return "https://cdn2.videy.co/" + encodeURIComponent(id) + ".mp4";
+  Aceimg:
+  https://cdn.aceimg.com/VIDEO_ID.mp4
+
+  Qu.ax:
+  https://qu.ax/VIDEO_ID.mp4
+
+  SHORT ALIAS URL EXAMPLES:
+
+  ?id=q1  -> Qu.ax: b0jaD
+  ?id=a1  -> Aceimg: UTtkQPCYS
+  ?id=v1  -> Videy: 6Ep9Zpos1
+
+  Existing Videy IDs and provider/id URLs remain supported.
+  You can also pass a full direct MP4 URL using ?url=...
+*/
+
+const PROVIDERS = {
+  videy: {
+    base: "https://cdn2.videy.co/",
+    host: "cdn2.videy.co"
+  },
+  aceimg: {
+    base: "https://cdn.aceimg.com/",
+    host: "cdn.aceimg.com"
+  },
+  quax: {
+    base: "https://qu.ax/",
+    host: "qu.ax"
+  }
+};
+
+// SHORT, CUSTOM IDs. Add new videos here using a unique alias.
+// Format: alias: { provider: "host", id: "original video ID" }
+const SHORT_VIDEO_IDS = {
+  q1: { provider: "quax", id: "b0jaD" },
+  a1: { provider: "aceimg", id: "UTtkQPCYS" },
+  v1: { provider: "videy", id: "6Ep9Zpos1" }
+};
+
+// ORIGINAL IDs are also recognized, so older/shared links keep working.
+// Add each new original ID here when you want automatic provider detection.
+const ORIGINAL_VIDEO_IDS = {
+  "b0jaD": { provider: "quax", id: "b0jaD" },
+  "UTtkQPCYS": { provider: "aceimg", id: "UTtkQPCYS" },
+  "6Ep9Zpos1": { provider: "videy", id: "6Ep9Zpos1" }
+};
+
+function getIdFromUrl(url) {
+  const cleanPath = url.pathname.replace(/\/+$/, "");
+  const filename = cleanPath.split("/").pop() || "";
+  return filename.replace(/\.mp4$/i, "");
 }
 
-// DAFTAR VIDEO CONTOH
+function validateDirectVideoUrl(value) {
+  let parsed;
+
+  try {
+    parsed = new URL(value);
+  } catch (error) {
+    throw new Error("Invalid video URL.");
+  }
+
+  const allowedHosts = [
+    "qu.ax",
+    "cdn.aceimg.com",
+    "cdn2.videy.co"
+  ];
+
+  const cleanPath = parsed.pathname.replace(/\/+$/, "");
+
+  if (
+    parsed.protocol !== "https:" ||
+    parsed.username ||
+    parsed.password ||
+    !allowedHosts.includes(parsed.hostname.toLowerCase()) ||
+    !cleanPath.toLowerCase().endsWith(".mp4")
+  ) {
+    throw new Error(
+      "Use a direct HTTPS MP4 link from Qu.ax, Aceimg, or Videy."
+    );
+  }
+
+  // Remove a trailing slash after .mp4, if the supplied link has one.
+  parsed.pathname = cleanPath;
+
+  return parsed;
+}
+
+function getVideoSource() {
+  const directUrl = params.get("url");
+  const rawId = params.get("id");
+  const providerName = (params.get("provider") || "videy").toLowerCase();
+
+  // METHOD 1: FULL DIRECT MP4 URL
+  if (directUrl) {
+    const parsed = validateDirectVideoUrl(directUrl);
+
+    let detectedProvider = "direct";
+
+    if (parsed.hostname === "qu.ax") detectedProvider = "quax";
+    if (parsed.hostname === "cdn.aceimg.com") detectedProvider = "aceimg";
+    if (parsed.hostname === "cdn2.videy.co") detectedProvider = "videy";
+
+    return {
+      url: parsed.href,
+      id: getIdFromUrl(parsed),
+      provider: detectedProvider
+    };
+  }
+
+  // METHOD 2: PROVIDER + VIDEO ID
+  // Existing recommendation links (?id=...) continue to use Videy.
+  if (!rawId) {
+    return {
+      url: PROVIDERS.videy.base + "2RUb0Ci91.mp4",
+      id: "2RUb0Ci91",
+      provider: "videy"
+    };
+  }
+
+  const safeId = rawId.trim();
+
+  if (!/^[a-zA-Z0-9_-]+$/.test(safeId)) {
+    throw new Error("Invalid video ID.");
+  }
+
+  // First check short aliases (q1, a1, v1).
+  const shortEntry = SHORT_VIDEO_IDS[safeId.toLowerCase()];
+  if (shortEntry) {
+    const selectedProvider = PROVIDERS[shortEntry.provider];
+    return {
+      url: selectedProvider.base + encodeURIComponent(shortEntry.id) + ".mp4",
+      id: shortEntry.id,
+      provider: shortEntry.provider
+    };
+  }
+
+  // Then recognize known original IDs, even when provider= is omitted.
+  const originalEntry = ORIGINAL_VIDEO_IDS[safeId];
+  if (originalEntry) {
+    const selectedProvider = PROVIDERS[originalEntry.provider];
+    return {
+      url: selectedProvider.base + encodeURIComponent(originalEntry.id) + ".mp4",
+      id: originalEntry.id,
+      provider: originalEntry.provider
+    };
+  }
+
+  // Backward compatibility: explicit provider + original video ID.
+  const selectedProvider = PROVIDERS[providerName];
+
+  if (!selectedProvider) {
+    throw new Error("Unknown video provider. Use quax, aceimg, or videy.");
+  }
+
+  return {
+    url: selectedProvider.base + encodeURIComponent(safeId) + ".mp4",
+    id: safeId,
+    provider: providerName
+  };
+}
+
+let source = null;
+
+try {
+  source = getVideoSource();
+  video.src = source.url;
+  video.load();
+} catch (error) {
+  console.error(error);
+  videoError.style.display = "block";
+  videoError.textContent = error.message;
+}
+
+/* =================================
+   VIDEO DATABASE
+================================= */
+
 const videos = [
-    {id:"2RUb0Ci91", title:"Video 1", thumb:"https://cdn.aceimg.com/f129a271f.jpg"},
-    {id:"nFZL3N1s1", title:"Video 2", thumb:"https://cdn.aceimg.com/0c2e2f0fd.jpg"},
-    {id:"nQnwB7XW1", title:"Video 3", thumb:"https://cdn.aceimg.com/3a8e21716.jpg"},
-    {id:"NtJtm5sn1", title:"Video 4", thumb:"https://cdn.aceimg.com/0827a57f1.jpg"},
-    {id:"OTsDDKCs1", title:"Video 5", thumb:"https://cdn.aceimg.com/597cea769.jpg"},
-    {id:"rbWOld2y1", title:"Video 6", thumb:"https://cdn.aceimg.com/9b7e0a004.jpg"}
+{id:"2RUb0Ci91",thumb:"https://cdn.aceimg.com/f129a271f.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+{id:"8vVCD4WA1",thumb:"https://cdn.aceimg.com/2f05bde93.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+{id:"AWMj4DfH1",thumb:"https://cdn.aceimg.com/8a30bf57c.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+{id:"aXFcQ36W1",thumb:"https://cdn.aceimg.com/a6ccbb12a.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+{id:"C2IdO9Kj1",thumb:"https://cdn.aceimg.com/3161e5a3b.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+{id:"HyOg4NnI1",thumb:"https://cdn.aceimg.com/e76e56253.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+{id:"i1yOlplj1",thumb:"https://cdn.aceimg.com/23f33a2b1.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+{id:"iRSgtDsh1",thumb:"https://cdn.aceimg.com/a62caa432.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+{id:"itql7h271",thumb:"https://cdn.aceimg.com/88c3e5971.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+{id:"iUPq9GTj1",thumb:"https://cdn.aceimg.com/16a2f37eb.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+{id:"JFlWnw6Z1",thumb:"https://cdn.aceimg.com/312824e59.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+{id:"K8W6e80T1",thumb:"https://cdn.aceimg.com/568faa414.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+{id:"l6vfpKVt1",thumb:"https://cdn.aceimg.com/72729dca6.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+{id:"MsxOKhFm1",thumb:"https://cdn.aceimg.com/d27576a45.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+{id:"nFZL3N1s1",thumb:"https://cdn.aceimg.com/0c2e2f0fd.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+{id:"4JvPvFsj1",thumb:"https://cdn.aceimg.com/39bd56b70.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+{id:"6QVMOXCv1",thumb:"https://cdn.aceimg.com/452340590.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+{id:"7DdL8STp1",thumb:"https://cdn.aceimg.com/9ca056741.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+{id:"8KQyvCLb1",thumb:"https://cdn.aceimg.com/8e83d47d0.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+{id:"nQnwB7XW1",thumb:"https://cdn.aceimg.com/3a8e21716.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+{id:"NtJtm5sn1",thumb:"https://cdn.aceimg.com/0827a57f1.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+{id:"OTsDDKCs1",thumb:"https://cdn.aceimg.com/597cea769.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+{id:"rbWOld2y1",thumb:"https://cdn.aceimg.com/9b7e0a004.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+{id:"rKbiNDn51",thumb:"https://cdn.aceimg.com/ae9d3595f.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+{id:"sJzbXWEW1",thumb:"https://cdn.aceimg.com/1cec26fe0.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+{id:"sZpHGjrU1",thumb:"https://cdn.aceimg.com/937f9dfc9.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+{id:"T3eiJGy31",thumb:"https://cdn.aceimg.com/9600493ba.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+{id:"U0uTtqAt1",thumb:"https://cdn.aceimg.com/5fdc9207b.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+{id:"vE0bHZgZ1",thumb:"https://cdn.aceimg.com/6bd422c01.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+{id:"YzQbwik81",thumb:"https://cdn.aceimg.com/ef2a63541.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+{id:"ZX8qsE4K1",thumb:"https://cdn.aceimg.com/44d43a773.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+{id:"ZXiiY9Yl1",thumb:"https://cdn.aceimg.com/0d09413d7.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+{id:"ZzQhvhSI1",thumb:"https://cdn.aceimg.com/51554d068.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"}
 ];
 
-// PUTAR VIDEO UTAMA
-video.src = getVideoUrl(id);
+/* =================================
+   CHANNEL
+================================= */
 
-// INFORMASI CHANNEL
-mainChannel.innerHTML = `
-    <h3>PlayNAW Channel</h3>
-    <button onclick="goFacebook()">Join Facebook</button>
-`;
+const currentVideo = source
+  ? videos.find(v => v.id === source.id)
+  : null;
 
-// REKOMENDASI VIDEO
-videos.forEach(v => {
-    const item = document.createElement("div");
-    item.className = "item";
-
-    item.innerHTML = `
-        <img src="${v.thumb}" alt="${v.title}">
-        <p>${v.title}</p>
-    `;
-
-    item.onclick = () => {
-        location.href = "?id=" + encodeURIComponent(v.id);
-    };
-
-    list.appendChild(item);
-});
-
-// FACEBOOK
 function goFacebook(){
-    window.open(
-        "https://www.facebook.com/groups/1970217247702472",
-        "_blank"
-    );
+
+  window.open(
+    "https://www.facebook.com/groups/1543307217085071",
+    "_blank"
+  );
+
 }
 
-// IKLAN
+if(currentVideo){
+
+  mainChannel.innerHTML = `
+    <div class="channel-left">
+      <img src="${currentVideo.avatar}" alt="">
+      <div class="channel-info">
+        <div class="channel-name">${currentVideo.author}</div>
+      </div>
+    </div>
+
+    <div class="channel-actions">
+      <button class="btn-follow" onclick="goFacebook()">Follow</button>
+      <button class="btn-join" onclick="goFacebook()">Join</button>
+    </div>
+  `;
+
+}else{
+
+  mainChannel.style.display = "none";
+
+}
+
+/* =================================
+   RECOMMENDATION
+================================= */
+
+let visible = 6;
+
+function render(){
+
+  list.innerHTML = "";
+
+  videos.slice(0,visible).forEach(v=>{
+
+    const div = document.createElement("div");
+
+    div.className = "item";
+
+    div.innerHTML = `
+      <img src="${v.thumb}" class="thumb" alt="">
+      <div class="play-icon">▶</div>
+      <div class="channel">
+        <img src="${v.avatar}" alt="">
+        ${v.author}
+      </div>
+    `;
+
+    div.onclick = () => {
+      location.search = "?id=" + encodeURIComponent(v.id);
+    };
+
+    list.appendChild(div);
+
+  });
+
+  document.getElementById("viewMore").style.display =
+    visible >= videos.length ? "none" : "block";
+
+}
+
+render();
+
+function goMore(){
+
+  visible += 6;
+
+  render();
+
+}
+
+/* =================================
+   VIDEO ERROR HANDLING
+================================= */
+
+video.addEventListener("error",function(){
+
+  videoError.style.display = "block";
+
+});
+
+/* =================================
+   REDIRECT AD (ORIGINAL)
+================================= */
+
 let triggered = false;
 
 function goAds(){
-    if(!triggered){
-        triggered = true;
-        window.open(
-            "https://dutchrelay.com/enbdzfa9?key=d188c785a62c5aa56ba2418fa4c07313",
-            "_blank"
-        );
-    }
+
+  if(!triggered){
+
+    triggered = true;
+
+    window.open("", "_blank");
+
+  }
+
 }
 
-video.addEventListener("play", goAds);
-video.addEventListener("click", goAds);
+video.addEventListener("play",goAds);
+video.addEventListener("click",goAds);
 
-// HISTATS
+</script>
+
+<!-- HISTATS TRACKING -->
+<script type="text/javascript">
+
 var _Hasync = _Hasync || [];
-_Hasync.push(['Histats.start', '1,4977309,4,0,0,0,00010000']);
+
+_Hasync.push(['Histats.start', '1,5046290,4,511,95,18,00000000']);
 _Hasync.push(['Histats.fasi', '1']);
 _Hasync.push(['Histats.track_hits', '']);
 
-(function() {
-    var hs = document.createElement('script');
-    hs.type = 'text/javascript';
-    hs.async = true;
-    hs.src = ('//s10.histats.com/js15_as.js');
-    (document.getElementsByTagName('head')[0] || document.getElementsByTagName('body')[0]).appendChild(hs);
+(function(){
+
+var hs = document.createElement('script');
+
+hs.type = 'text/javascript';
+hs.async = true;
+hs.src = '//s10.histats.com/js15_as.js';
+
+(document.getElementsByTagName('head')[0] ||
+document.getElementsByTagName('body')[0]).appendChild(hs);
+
 })();
+
 </script>
+
+<noscript>
+<a href="/" target="_blank">
+<img src="//sstatic1.histats.com/0.gif?5046290&101" alt="" border="0">
+</a>
+</noscript>
 
 </body>
 </html>
