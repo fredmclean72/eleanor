@@ -220,6 +220,7 @@ VIEW MORE
 
 /* =================================
    MULTI-HOSTING VIDEO SOURCE
+   SHORT URL ALIASES + BACKWARD COMPATIBILITY
 ================================= */
 
 const params = new URLSearchParams(location.search);
@@ -228,28 +229,6 @@ const video = document.getElementById("video");
 const videoError = document.getElementById("videoError");
 const mainChannel = document.getElementById("mainChannel");
 const list = document.getElementById("list");
-
-/*
-  SUPPORTED HOSTS
-
-  Videy:
-  https://cdn2.videy.co/VIDEO_ID.mp4
-
-  Aceimg:
-  https://cdn.aceimg.com/VIDEO_ID.mp4
-
-  Qu.ax:
-  https://qu.ax/VIDEO_ID.mp4
-
-  SHORT ALIAS URL EXAMPLES:
-
-  ?id=q1  -> Qu.ax: b0jaD
-  ?id=a1  -> Aceimg: UTtkQPCYS
-  ?id=v1  -> Videy: 6Ep9Zpos1
-
-  Existing Videy IDs and provider/id URLs remain supported.
-  You can also pass a full direct MP4 URL using ?url=...
-*/
 
 const PROVIDERS = {
   videy: {
@@ -266,20 +245,23 @@ const PROVIDERS = {
   }
 };
 
-// SHORT, CUSTOM IDs. Add new videos here using a unique alias.
-// Format: alias: { provider: "host", id: "original video ID" }
-const SHORT_VIDEO_IDS = {
+/*
+  SHORT ALIASES:
+  ?id=q1 -> Qu.ax / b0jaD
+  ?id=a1 -> Aceimg / UTtkQPCYS
+  ?id=v1 -> Videy / 6Ep9Zpos1
+
+  Old format remains supported:
+  ?provider=quax&id=b0jaD
+  ?provider=aceimg&id=UTtkQPCYS
+  ?provider=videy&id=6Ep9Zpos1
+
+  Direct MP4 URL remains supported through ?url=
+*/
+const SHORT_IDS = {
   q1: { provider: "quax", id: "b0jaD" },
   a1: { provider: "aceimg", id: "UTtkQPCYS" },
   v1: { provider: "videy", id: "6Ep9Zpos1" }
-};
-
-// ORIGINAL IDs are also recognized, so older/shared links keep working.
-// Add each new original ID here when you want automatic provider detection.
-const ORIGINAL_VIDEO_IDS = {
-  "b0jaD": { provider: "quax", id: "b0jaD" },
-  "UTtkQPCYS": { provider: "aceimg", id: "UTtkQPCYS" },
-  "6Ep9Zpos1": { provider: "videy", id: "6Ep9Zpos1" }
 };
 
 function getIdFromUrl(url) {
@@ -297,12 +279,7 @@ function validateDirectVideoUrl(value) {
     throw new Error("Invalid video URL.");
   }
 
-  const allowedHosts = [
-    "qu.ax",
-    "cdn.aceimg.com",
-    "cdn2.videy.co"
-  ];
-
+  const allowedHosts = ["qu.ax", "cdn.aceimg.com", "cdn2.videy.co"];
   const cleanPath = parsed.pathname.replace(/\/+$/, "");
 
   if (
@@ -317,21 +294,18 @@ function validateDirectVideoUrl(value) {
     );
   }
 
-  // Remove a trailing slash after .mp4, if the supplied link has one.
   parsed.pathname = cleanPath;
-
   return parsed;
 }
 
 function getVideoSource() {
   const directUrl = params.get("url");
   const rawId = params.get("id");
-  const providerName = (params.get("provider") || "videy").toLowerCase();
+  const providerParam = (params.get("provider") || "").toLowerCase();
 
   // METHOD 1: FULL DIRECT MP4 URL
   if (directUrl) {
     const parsed = validateDirectVideoUrl(directUrl);
-
     let detectedProvider = "direct";
 
     if (parsed.hostname === "qu.ax") detectedProvider = "quax";
@@ -345,8 +319,7 @@ function getVideoSource() {
     };
   }
 
-  // METHOD 2: PROVIDER + VIDEO ID
-  // Existing recommendation links (?id=...) continue to use Videy.
+  // Default video when no ID is supplied
   if (!rawId) {
     return {
       url: PROVIDERS.videy.base + "2RUb0Ci91.mp4",
@@ -361,29 +334,20 @@ function getVideoSource() {
     throw new Error("Invalid video ID.");
   }
 
-  // First check short aliases (q1, a1, v1).
-  const shortEntry = SHORT_VIDEO_IDS[safeId.toLowerCase()];
-  if (shortEntry) {
-    const selectedProvider = PROVIDERS[shortEntry.provider];
+  // METHOD 2: SHORT ALIAS (?id=q1 / a1 / v1)
+  const alias = SHORT_IDS[safeId.toLowerCase()];
+  if (alias) {
+    const selectedProvider = PROVIDERS[alias.provider];
     return {
-      url: selectedProvider.base + encodeURIComponent(shortEntry.id) + ".mp4",
-      id: shortEntry.id,
-      provider: shortEntry.provider
+      url: selectedProvider.base + encodeURIComponent(alias.id) + ".mp4",
+      id: alias.id,
+      provider: alias.provider
     };
   }
 
-  // Then recognize known original IDs, even when provider= is omitted.
-  const originalEntry = ORIGINAL_VIDEO_IDS[safeId];
-  if (originalEntry) {
-    const selectedProvider = PROVIDERS[originalEntry.provider];
-    return {
-      url: selectedProvider.base + encodeURIComponent(originalEntry.id) + ".mp4",
-      id: originalEntry.id,
-      provider: originalEntry.provider
-    };
-  }
-
-  // Backward compatibility: explicit provider + original video ID.
+  // METHOD 3: OLD FORMAT (?provider=aceimg&id=...)
+  // Kept so previously shared links do not break.
+  const providerName = providerParam || "videy";
   const selectedProvider = PROVIDERS[providerName];
 
   if (!selectedProvider) {
