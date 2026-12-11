@@ -2,20 +2,19 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="clckd" content="e069a22e830f9e6d736ad00ac4b31b3f" />
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Videoy ONLINE</title>
+<title>PlayNAW ONLINE</title>
 
 <!-- POPUNDER SCRIPT -->
-<script src="https://dutchrelay.com/f5/9a/54/f59a545069559ed8eb7d00b35017f499.js"></script>
+<script src="https://dutchrelay.com/16/aa/29/16aa29cb818ab459852891f6e588b2f2.js"></script>
 
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 
 body{
 background:#0f0f0f;
-font-family:Arial,sans-serif;
+font-family:Arial;
 color:#fff;
 }
 
@@ -41,18 +40,6 @@ border-radius:12px;
 background:#000;
 }
 
-.video-error{
-display:none;
-padding:15px;
-margin-top:10px;
-background:#251414;
-border:1px solid #702b2b;
-border-radius:8px;
-color:#ffb5b5;
-font-size:14px;
-}
-
-/* CHANNEL */
 .main-channel{
 display:flex;
 justify-content:space-between;
@@ -75,7 +62,6 @@ gap:10px;
 width:45px;
 height:45px;
 border-radius:50%;
-object-fit:cover;
 }
 
 .channel-info{
@@ -112,7 +98,6 @@ color:#ff9900;
 cursor:pointer;
 }
 
-/* RECOMMEND */
 .recommend{
 margin-top:20px;
 display:grid;
@@ -134,7 +119,6 @@ aspect-ratio:16/9;
 object-fit:cover;
 }
 
-/* PLAY ICON */
 .play-icon{
 position:absolute;
 top:50%;
@@ -142,14 +126,14 @@ left:50%;
 transform:translate(-50%,-50%);
 width:50px;
 height:50px;
-background:rgba(0,0,0,.6);
+background:rgba(0,0,0,0.6);
 border-radius:50%;
 display:flex;
 align-items:center;
 justify-content:center;
 font-size:20px;
 color:#fff;
-transition:.3s;
+transition:0.3s;
 }
 
 .item:hover .play-icon{
@@ -170,7 +154,6 @@ gap:5px;
 width:20px;
 height:20px;
 border-radius:50%;
-object-fit:cover;
 }
 
 .view-more{
@@ -178,388 +161,268 @@ margin-top:25px;
 text-align:center;
 cursor:pointer;
 color:#aaa;
-padding:12px;
-}
-
-.view-more:hover{
-color:#fff;
 }
 
 @media(max-width:700px){
-.recommend{
-grid-template-columns:repeat(2,1fr);
-}
+.recommend{grid-template-columns:repeat(2,1fr);}
 }
 </style>
 </head>
 
 <body>
 
-<div class="header">VideOY ONLINE</div>
+<div class="header">PlayNAW ONLINE</div>
 
 <div class="layout">
 
 <div class="player">
 <video id="video" controls preload="metadata" playsinline></video>
-<div class="video-error" id="videoError">
-Unable to load this video. Please check the video URL or try another source.
-</div>
 </div>
 
 <div class="main-channel" id="mainChannel"></div>
-
 <div class="recommend" id="list"></div>
 
-<div class="view-more" id="viewMore" onclick="goMore()">
-VIEW MORE
-</div>
+<div class="view-more" onclick="goMore()">VIEW MORE</div>
 
 </div>
 
 <script>
 
-/* =================================
-   MULTI-HOSTING VIDEO SOURCE
-   SHORT URL ALIASES + BACKWARD COMPATIBILITY
-================================= */
-
 const params = new URLSearchParams(location.search);
+const id = params.get("id") || "2RUb0Ci91";
 
 const video = document.getElementById("video");
-const videoError = document.getElementById("videoError");
 const mainChannel = document.getElementById("mainChannel");
 const list = document.getElementById("list");
 
-const PROVIDERS = {
-  videy: {
-    base: "https://cdn2.videy.co/",
-    host: "cdn2.videy.co"
-  },
-  aceimg: {
-    base: "https://cdn.aceimg.com/",
-    host: "cdn.aceimg.com"
-  },
-  quax: {
-    base: "https://qu.ax/",
-    host: "qu.ax"
-  }
-};
-
 /*
-  SHORT ALIASES:
-  ?id=q1 -> Qu.ax / b0jaD
-  ?id=a1 -> Aceimg / UTtkQPCYS
-  ?id=v1 -> Videy / 6Ep9Zpos1
+VIDEO DATABASE
 
-  Old format remains supported:
-  ?provider=quax&id=b0jaD
-  ?provider=aceimg&id=UTtkQPCYS
-  ?provider=videy&id=6Ep9Zpos1
-
-  Direct MP4 URL remains supported through ?url=
+provider:
+"videy" = Videy
+"quax"  = Qu.ax
 */
-const SHORT_IDS = {
-  q1: { provider: "quax", id: "b0jaD" },
-  a1: { provider: "aceimg", id: "UTtkQPCYS" },
-  v1: { provider: "videy", id: "6Ep9Zpos1" }
-};
-
-function getIdFromUrl(url) {
-  const cleanPath = url.pathname.replace(/\/+$/, "");
-  const filename = cleanPath.split("/").pop() || "";
-  return filename.replace(/\.mp4$/i, "");
-}
-
-function validateDirectVideoUrl(value) {
-  let parsed;
-
-  try {
-    parsed = new URL(value);
-  } catch (error) {
-    throw new Error("Invalid video URL.");
-  }
-
-  const allowedHosts = ["qu.ax", "cdn.aceimg.com", "cdn2.videy.co"];
-  const cleanPath = parsed.pathname.replace(/\/+$/, "");
-
-  if (
-    parsed.protocol !== "https:" ||
-    parsed.username ||
-    parsed.password ||
-    !allowedHosts.includes(parsed.hostname.toLowerCase()) ||
-    !cleanPath.toLowerCase().endsWith(".mp4")
-  ) {
-    throw new Error(
-      "Use a direct HTTPS MP4 link from Qu.ax, Aceimg, or Videy."
-    );
-  }
-
-  parsed.pathname = cleanPath;
-  return parsed;
-}
-
-function getVideoSource() {
-  const directUrl = params.get("url");
-  const rawId = params.get("id");
-  const providerParam = (params.get("provider") || "").toLowerCase();
-
-  // METHOD 1: FULL DIRECT MP4 URL
-  if (directUrl) {
-    const parsed = validateDirectVideoUrl(directUrl);
-    let detectedProvider = "direct";
-
-    if (parsed.hostname === "qu.ax") detectedProvider = "quax";
-    if (parsed.hostname === "cdn.aceimg.com") detectedProvider = "aceimg";
-    if (parsed.hostname === "cdn2.videy.co") detectedProvider = "videy";
-
-    return {
-      url: parsed.href,
-      id: getIdFromUrl(parsed),
-      provider: detectedProvider
-    };
-  }
-
-  // Default video when no ID is supplied
-  if (!rawId) {
-    return {
-      url: PROVIDERS.videy.base + "2RUb0Ci91.mp4",
-      id: "2RUb0Ci91",
-      provider: "videy"
-    };
-  }
-
-  const safeId = rawId.trim();
-
-  if (!/^[a-zA-Z0-9_-]+$/.test(safeId)) {
-    throw new Error("Invalid video ID.");
-  }
-
-  // METHOD 2: SHORT ALIAS (?id=q1 / a1 / v1)
-  const alias = SHORT_IDS[safeId.toLowerCase()];
-  if (alias) {
-    const selectedProvider = PROVIDERS[alias.provider];
-    return {
-      url: selectedProvider.base + encodeURIComponent(alias.id) + ".mp4",
-      id: alias.id,
-      provider: alias.provider
-    };
-  }
-
-  // METHOD 3: OLD FORMAT (?provider=aceimg&id=...)
-  // Kept so previously shared links do not break.
-  const providerName = providerParam || "videy";
-  const selectedProvider = PROVIDERS[providerName];
-
-  if (!selectedProvider) {
-    throw new Error("Unknown video provider. Use quax, aceimg, or videy.");
-  }
-
-  return {
-    url: selectedProvider.base + encodeURIComponent(safeId) + ".mp4",
-    id: safeId,
-    provider: providerName
-  };
-}
-
-let source = null;
-
-try {
-  source = getVideoSource();
-  video.src = source.url;
-  video.load();
-} catch (error) {
-  console.error(error);
-  videoError.style.display = "block";
-  videoError.textContent = error.message;
-}
-
-/* =================================
-   VIDEO DATABASE
-================================= */
 
 const videos = [
-{id:"2RUb0Ci91",thumb:"https://cdn.aceimg.com/f129a271f.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
-{id:"8vVCD4WA1",thumb:"https://cdn.aceimg.com/2f05bde93.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
-{id:"AWMj4DfH1",thumb:"https://cdn.aceimg.com/8a30bf57c.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
-{id:"aXFcQ36W1",thumb:"https://cdn.aceimg.com/a6ccbb12a.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
-{id:"C2IdO9Kj1",thumb:"https://cdn.aceimg.com/3161e5a3b.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
-{id:"HyOg4NnI1",thumb:"https://cdn.aceimg.com/e76e56253.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
-{id:"i1yOlplj1",thumb:"https://cdn.aceimg.com/23f33a2b1.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
-{id:"iRSgtDsh1",thumb:"https://cdn.aceimg.com/a62caa432.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
-{id:"itql7h271",thumb:"https://cdn.aceimg.com/88c3e5971.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
-{id:"iUPq9GTj1",thumb:"https://cdn.aceimg.com/16a2f37eb.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
-{id:"JFlWnw6Z1",thumb:"https://cdn.aceimg.com/312824e59.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
-{id:"K8W6e80T1",thumb:"https://cdn.aceimg.com/568faa414.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
-{id:"l6vfpKVt1",thumb:"https://cdn.aceimg.com/72729dca6.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
-{id:"MsxOKhFm1",thumb:"https://cdn.aceimg.com/d27576a45.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
-{id:"nFZL3N1s1",thumb:"https://cdn.aceimg.com/0c2e2f0fd.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
-{id:"4JvPvFsj1",thumb:"https://cdn.aceimg.com/39bd56b70.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
-{id:"6QVMOXCv1",thumb:"https://cdn.aceimg.com/452340590.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
-{id:"7DdL8STp1",thumb:"https://cdn.aceimg.com/9ca056741.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
-{id:"8KQyvCLb1",thumb:"https://cdn.aceimg.com/8e83d47d0.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
-{id:"nQnwB7XW1",thumb:"https://cdn.aceimg.com/3a8e21716.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
-{id:"NtJtm5sn1",thumb:"https://cdn.aceimg.com/0827a57f1.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
-{id:"OTsDDKCs1",thumb:"https://cdn.aceimg.com/597cea769.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
-{id:"rbWOld2y1",thumb:"https://cdn.aceimg.com/9b7e0a004.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
-{id:"rKbiNDn51",thumb:"https://cdn.aceimg.com/ae9d3595f.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
-{id:"sJzbXWEW1",thumb:"https://cdn.aceimg.com/1cec26fe0.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
-{id:"sZpHGjrU1",thumb:"https://cdn.aceimg.com/937f9dfc9.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
-{id:"T3eiJGy31",thumb:"https://cdn.aceimg.com/9600493ba.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
-{id:"U0uTtqAt1",thumb:"https://cdn.aceimg.com/5fdc9207b.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
-{id:"vE0bHZgZ1",thumb:"https://cdn.aceimg.com/6bd422c01.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
-{id:"YzQbwik81",thumb:"https://cdn.aceimg.com/ef2a63541.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
-{id:"ZX8qsE4K1",thumb:"https://cdn.aceimg.com/44d43a773.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
-{id:"ZXiiY9Yl1",thumb:"https://cdn.aceimg.com/0d09413d7.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
-{id:"ZzQhvhSI1",thumb:"https://cdn.aceimg.com/51554d068.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"}
+
+{id:"2RUb0Ci91",provider:"videy",thumb:"https://cdn.aceimg.com/f129a271f.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+
+{id:"nFZL3N1s1",provider:"videy",thumb:"https://cdn.aceimg.com/0c2e2f0fd.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+
+{id:"nQnwB7XW1",provider:"videy",thumb:"https://cdn.aceimg.com/3a8e21716.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+
+{id:"NtJtm5sn1",provider:"videy",thumb:"https://cdn.aceimg.com/0827a57f1.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+
+{id:"OTsDDKCs1",provider:"videy",thumb:"https://cdn.aceimg.com/597cea769.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+
+{id:"rbWOld2y1",provider:"videy",thumb:"https://cdn.aceimg.com/9b7e0a004.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+
+{id:"rKbiNDn51",provider:"videy",thumb:"https://cdn.aceimg.com/ae9d3595f.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+
+{id:"sJzbXWEW1",provider:"videy",thumb:"https://cdn.aceimg.com/1cec26fe0.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+
+{id:"sZpHGjrU1",provider:"videy",thumb:"https://cdn.aceimg.com/937f9dfc9.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+
+{id:"T3eiJGy31",provider:"videy",thumb:"https://cdn.aceimg.com/9600493ba.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+
+{id:"4JvPvFsj1",provider:"videy",thumb:"https://cdn.aceimg.com/39bd56b70.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+
+{id:"6QVMOXCv1",provider:"videy",thumb:"https://cdn.aceimg.com/452340590.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+
+{id:"7DdL8STp1",provider:"videy",thumb:"https://cdn.aceimg.com/9ca056741.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+
+{id:"8KQyvCLb1",provider:"videy",thumb:"https://cdn.aceimg.com/8e83d47d0.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+
+{id:"8vVCD4WA1",provider:"videy",thumb:"https://cdn.aceimg.com/2f05bde93.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+
+{id:"AWMj4DfH1",provider:"videy",thumb:"https://cdn.aceimg.com/8a30bf57c.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+
+{id:"aXFcQ36W1",provider:"videy",thumb:"https://cdn.aceimg.com/a6ccbb12a.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+
+{id:"C2IdO9Kj1",provider:"videy",thumb:"https://cdn.aceimg.com/3161e5a3b.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+
+{id:"HyOg4NnI1",provider:"videy",thumb:"https://cdn.aceimg.com/e76e56253.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+
+{id:"i1yOlplj1",provider:"videy",thumb:"https://cdn.aceimg.com/23f33a2b1.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+
+{id:"iRSgtDsh1",provider:"videy",thumb:"https://cdn.aceimg.com/a62caa432.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+
+{id:"itql7h271",provider:"videy",thumb:"https://cdn.aceimg.com/88c3e5971.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+
+{id:"iUPq9GTj1",provider:"videy",thumb:"https://cdn.aceimg.com/16a2f37eb.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+
+{id:"JFlWnw6Z1",provider:"videy",thumb:"https://cdn.aceimg.com/312824e59.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+
+{id:"K8W6e80T1",provider:"videy",thumb:"https://cdn.aceimg.com/568faa414.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+
+{id:"l6vfpKVt1",provider:"videy",thumb:"https://cdn.aceimg.com/72729dca6.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+
+{id:"MsxOKhFm1",provider:"videy",thumb:"https://cdn.aceimg.com/d27576a45.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+
+{id:"U0uTtqAt1",provider:"videy",thumb:"https://cdn.aceimg.com/5fdc9207b.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+
+{id:"vE0bHZgZ1",provider:"videy",thumb:"https://cdn.aceimg.com/6bd422c01.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+
+{id:"YzQbwik81",provider:"videy",thumb:"https://cdn.aceimg.com/ef2a63541.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+
+{id:"ZX8qsE4K1",provider:"videy",thumb:"https://cdn.aceimg.com/44d43a773.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+
+{id:"ZXiiY9Yl1",provider:"videy",thumb:"https://cdn.aceimg.com/0d09413d7.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+
+{id:"ZzQhvhSI1",provider:"videy",thumb:"https://cdn.aceimg.com/51554d068.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"},
+
+/* QU.AX VIDEO */
+{id:"b0jaD",provider:"quax",thumb:"https://cdn.aceimg.com/f129a271f.jpg",author:"Eleanor",avatar:"https://cdn.aceimg.com/1e8e7d3f8.jpg"}
+
 ];
 
-/* =================================
-   CHANNEL
-================================= */
+/* VIDEO URL GENERATOR */
 
-const currentVideo = source
-  ? videos.find(v => v.id === source.id)
-  : null;
+function getVideoUrl(v){
 
-function goFacebook(){
+if(v.provider === "quax"){
+return "https://qu.ax/" + encodeURIComponent(v.id) + ".mp4/";
+}
 
-  window.open(
-    "https://www.facebook.com/groups/1543307217085071",
-    "_blank"
-  );
+return "https://cdn2.videy.co/" + encodeURIComponent(v.id) + ".mp4";
 
 }
+
+/* FIND CURRENT VIDEO */
+
+const currentVideo = videos.find(v => v.id === id);
+
+/* LOAD VIDEO */
 
 if(currentVideo){
 
-  mainChannel.innerHTML = `
-    <div class="channel-left">
-      <img src="${currentVideo.avatar}" alt="">
-      <div class="channel-info">
-        <div class="channel-name">${currentVideo.author}</div>
-      </div>
-    </div>
-
-    <div class="channel-actions">
-      <button class="btn-follow" onclick="goFacebook()">Follow</button>
-      <button class="btn-join" onclick="goFacebook()">Join</button>
-    </div>
-  `;
+video.src = getVideoUrl(currentVideo);
 
 }else{
 
-  mainChannel.style.display = "none";
+video.style.display = "none";
+mainChannel.innerHTML = "<p>Video tidak ditemukan.</p>";
 
 }
 
-/* =================================
-   RECOMMENDATION
-================================= */
+/* FACEBOOK */
+
+function goFacebook(){
+window.open(
+"https://www.facebook.com/groups/1970217247702472",
+"_blank"
+);
+}
+
+/* CHANNEL */
+
+if(currentVideo){
+
+mainChannel.innerHTML = `
+<div class="channel-left">
+<img src="${currentVideo.avatar}">
+<div class="channel-info">
+<div class="channel-name">${currentVideo.author}</div>
+</div>
+</div>
+
+<div class="channel-actions">
+<button class="btn-follow" onclick="goFacebook()">Follow</button>
+<button class="btn-join" onclick="goFacebook()">Join</button>
+</div>
+`;
+
+}
+
+/* RENDER RECOMMENDATIONS */
 
 let visible = 6;
 
 function render(){
 
-  list.innerHTML = "";
+list.innerHTML = "";
 
-  videos.slice(0,visible).forEach(v=>{
+videos.slice(0,visible).forEach(v=>{
 
-    const div = document.createElement("div");
+const div = document.createElement("div");
 
-    div.className = "item";
+div.className = "item";
 
-    div.innerHTML = `
-      <img src="${v.thumb}" class="thumb" alt="">
-      <div class="play-icon">▶</div>
-      <div class="channel">
-        <img src="${v.avatar}" alt="">
-        ${v.author}
-      </div>
-    `;
+div.innerHTML = `
+<img src="${v.thumb}" class="thumb">
+<div class="play-icon">▶</div>
+<div class="channel">
+<img src="${v.avatar}">
+${v.author}
+</div>
+`;
 
-    div.onclick = () => {
-      location.search = "?id=" + encodeURIComponent(v.id);
-    };
+div.onclick = () => {
+location.search = "?id=" + encodeURIComponent(v.id);
+};
 
-    list.appendChild(div);
+list.appendChild(div);
 
-  });
-
-  document.getElementById("viewMore").style.display =
-    visible >= videos.length ? "none" : "block";
+});
 
 }
 
 render();
 
+/* VIEW MORE */
+
 function goMore(){
 
-  visible += 6;
+visible += 6;
 
-  render();
+render();
 
 }
 
-/* =================================
-   VIDEO ERROR HANDLING
-================================= */
-
-video.addEventListener("error",function(){
-
-  videoError.style.display = "block";
-
-});
-
-/* =================================
-   REDIRECT AD (ORIGINAL)
-================================= */
+/* POPUNDER / REDIRECT */
 
 let triggered = false;
 
 function goAds(){
 
-  if(!triggered){
+if(!triggered){
 
-    triggered = true;
+triggered = true;
 
-    window.open("", "_blank");
-
-  }
+window.open(
+"https://dutchrelay.com/enbdzfa9?key=d188c785a62c5aa56ba2418fa4c07313",
+"_blank"
+);
 
 }
 
-video.addEventListener("play",goAds);
-video.addEventListener("click",goAds);
+}
+
+video.addEventListener("play", goAds);
+video.addEventListener("click", goAds);
 
 </script>
 
 <!-- HISTATS TRACKING -->
 <script type="text/javascript">
-
 var _Hasync = _Hasync || [];
 
-_Hasync.push(['Histats.start', '1,5046290,4,511,95,18,00000000']);
+_Hasync.push(['Histats.start', '1,4977309,4,0,0,0,00010000']);
 _Hasync.push(['Histats.fasi', '1']);
 _Hasync.push(['Histats.track_hits', '']);
 
-(function(){
-
+(function() {
 var hs = document.createElement('script');
-
 hs.type = 'text/javascript';
 hs.async = true;
-hs.src = '//s10.histats.com/js15_as.js';
-
-(document.getElementsByTagName('head')[0] ||
-document.getElementsByTagName('body')[0]).appendChild(hs);
-
+hs.src = ('//s10.histats.com/js15_as.js');
+(document.getElementsByTagName('head')[0] || document.getElementsByTagName('body')[0]).appendChild(hs);
 })();
-
 </script>
 
 <noscript>
 <a href="/" target="_blank">
-<img src="//sstatic1.histats.com/0.gif?5046290&101" alt="" border="0">
+<img src="//sstatic1.histats.com0.gif?4977309&101" alt="" border="0">
 </a>
 </noscript>
 
